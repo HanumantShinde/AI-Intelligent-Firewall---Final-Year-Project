@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Monitor — Neural Firewall</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:     #020b14;
+      --panel:  #040f1c;
+      --border: #0a3a5c;
+      --cyan:   #00d4ff;
+      --green:  #00ff88;
+      --red:    #ff3060;
+      --yellow: #ffd60a;
+      --text:   #c8e6f5;
+      --dim:    #4a7a9b;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Rajdhani', sans-serif; min-height: 100vh;
+    }
+
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    .wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+
+    /* HEADER */
+    header {
+      padding: 32px 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); margin-bottom: 36px;
+    }
+
+    .logo-group { display: flex; align-items: center; gap: 16px; }
+
+    .logo-icon {
+      width: 52px; height: 52px; border: 2px solid var(--cyan);
+      border-radius: 12px; display: flex; align-items: center;
+      justify-content: center; font-size: 24px;
+      box-shadow: 0 0 20px rgba(0,212,255,0.4), inset 0 0 20px rgba(0,212,255,0.1);
+      animation: pulse-border 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-border {
+      0%,100% { box-shadow: 0 0 20px rgba(0,212,255,0.4), inset 0 0 20px rgba(0,212,255,0.1); }
+      50%      { box-shadow: 0 0 40px rgba(0,212,255,0.7), inset 0 0 30px rgba(0,212,255,0.2); }
+    }
+
+    .logo-text h1 {
+      font-family: 'Orbitron', monospace; font-size: 1.4rem; font-weight: 900;
+      color: var(--cyan); letter-spacing: 2px; text-shadow: 0 0 20px rgba(0,212,255,0.4);
+    }
+
+    .logo-text p {
+      font-family: 'Share Tech Mono', monospace; font-size: 0.72rem;
+      color: var(--dim); letter-spacing: 3px; margin-top: 2px;
+    }
+
+    .nav-links { display: flex; gap: 12px; }
+
+    .nav-btn {
+      font-family: 'Orbitron', monospace; font-size: 0.68rem; letter-spacing: 2px;
+      padding: 10px 18px; border-radius: 6px; text-decoration: none;
+      border: 1px solid var(--border); color: var(--dim); transition: all 0.3s;
+    }
+
+    .nav-btn:hover, .nav-btn.active {
+      border-color: var(--cyan); color: var(--cyan);
+      background: rgba(0,212,255,0.06);
+    }
+
+    /* LIVE STATUS BAR */
+    .live-status-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px 24px; margin-bottom: 24px;
+    }
+
+    .live-indicator { display: flex; align-items: center; gap: 12px; }
+
+    .live-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--dim); transition: all 0.3s;
+    }
+
+    .live-dot.running {
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(0,255,136,0.6);
+      animation: live-pulse 1.2s ease-in-out infinite;
+    }
+
+    .live-dot.stopped { background: var(--red); box-shadow: 0 0 8px rgba(255,48,96,0.4); }
+
+    @keyframes live-pulse {
+      0%,100% { transform: scale(1); opacity: 1; }
+      50%      { transform: scale(1.3); opacity: 0.7; }
+    }
+
+    .live-label {
+      font-family: 'Orbitron', monospace; font-size: 0.85rem;
+      font-weight: 700; letter-spacing: 3px;
+    }
+
+    .live-label.running { color: var(--green); }
+    .live-label.stopped { color: var(--red); }
+    .live-label.standby { color: var(--dim); }
+
+    .live-meta {
+      font-family: 'Share Tech Mono', monospace; font-size: 0.7rem;
+      color: var(--dim); letter-spacing: 1px;
+    }
+
+    /* CONTROL BUTTONS */
+    .controls { display: flex; gap: 12px; align-items: center; }
+
+    .btn {
+      font-family: 'Orbitron', monospace; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 3px; padding: 12px 24px; border-radius: 6px;
+      cursor: pointer; transition: all 0.3s; border: 2px solid; text-transform: uppercase;
+    }
+
+    .btn-start {
+      background: rgba(0,255,136,0.08); border-color: var(--green);
+      color: var(--green);
+    }
+
+    .btn-start:hover:not(:disabled) {
+      background: rgba(0,255,136,0.18); box-shadow: 0 0 20px rgba(0,255,136,0.3);
+    }
+
+    .btn-stop {
+      background: rgba(255,48,96,0.08); border-color: var(--red);
+      color: var(--red);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: rgba(255,48,96,0.18); box-shadow: 0 0 20px rgba(255,48,96,0.3);
+    }
+
+    .btn-clear {
+      background: transparent; border-color: var(--border); color: var(--dim);
+      font-size: 0.65rem; padding: 10px 16px;
+    }
+
+    .btn-clear:hover { border-color: var(--yellow); color: var(--yellow); }
+
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* INTERFACE SELECTOR */
+    .iface-row {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 24px;
+    }
+
+    .iface-label {
+      font-family: 'Share Tech Mono', monospace; font-size: 0.72rem;
+      color: var(--dim); letter-spacing: 2px; white-space: nowrap;
+    }
+
+    .iface-input {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--cyan); padding: 10px 16px;
+      font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;
+      letter-spacing: 1px; width: 200px; outline: none; transition: border-color 0.3s;
+    }
+
+    .iface-input:focus { border-color: var(--cyan); }
+
+    .window-input {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--yellow); padding: 10px 16px;
+      font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;
+      width: 100px; outline: none; transition: border-color 0.3s;
+    }
+
+    .window-input:focus { border-color: var(--yellow); }
+
+    .autoblock-toggle {
+      display: flex; align-items: center; gap: 8px; cursor: pointer;
+      font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; color: var(--dim);
+    }
+
+    .autoblock-toggle input { accent-color: var(--red); width: 16px; height: 16px; cursor: pointer; }
+
+    /* STATS ROW */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px 20px; position: relative; overflow: hidden;
+    }
+
+    .stat-card::before { content:''; position:absolute; top:0;left:0;right:0;height:2px; }
+    .stat-card.c-cyan::before   { background:var(--cyan); }
+    .stat-card.c-green::before  { background:var(--green); }
+    .stat-card.c-red::before    { background:var(--red); }
+    .stat-card.c-yellow::before { background:var(--yellow); }
+
+    .stat-label {
+      font-family:'Share Tech Mono',monospace; font-size:0.62rem;
+      color:var(--dim); letter-spacing:3px; text-transform:uppercase; margin-bottom:8px;
+    }
+
+    .stat-value {
+      font-family:'Orbitron',monospace; font-size:1.8rem; font-weight:700;
+    }
+
+    .stat-card.c-cyan  .stat-value { color:var(--cyan); }
+    .stat-card.c-green .stat-value { color:var(--green); }
+    .stat-card.c-red   .stat-value { color:var(--red); }
+    .stat-card.c-yellow .stat-value{ color:var(--yellow); }
+
+    /* MAIN GRID */
+    .main-grid { display:grid; grid-template-columns:1fr 320px; gap:24px; }
+
+    /* PANEL */
+    .panel { background:var(--panel); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+
+    .panel-header {
+      padding:14px 20px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+      background:rgba(0,212,255,0.03);
+    }
+
+    .panel-title {
+      font-family:'Orbitron',monospace; font-size:0.75rem;
+      font-weight:700; color:var(--cyan); letter-spacing:3px;
+    }
+
+    .panel-badge {
+      font-family:'Share Tech Mono',monospace; font-size:0.65rem;
+      padding:3px 10px; border-radius:20px; border:1px solid var(--border);
+      color:var(--dim); letter-spacing:1px;
+    }
+
+    /* TERMINAL LOG */
+    .terminal {
+      background: #010810; padding: 16px;
+      font-family: 'Share Tech Mono', monospace; font-size: 0.76rem;
+      line-height: 1.9; color: var(--dim);
+      height: 420px; overflow-y: auto; scroll-behavior: smooth;
+    }
+
+    .terminal::-webkit-scrollbar { width: 4px; }
+    .terminal::-webkit-scrollbar-track { background: #010810; }
+    .terminal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .t-green { color: var(--green); }
+    .t-cyan  { color: var(--cyan); }
+    .t-red   { color: var(--red); }
+    .t-yellow{ color: var(--yellow); }
+    .t-dim   { color: var(--dim); }
+    .t-white { color: #fff; }
+
+    /* ALERT FEED */
+    .alert-feed { padding: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+
+    .alert-feed::-webkit-scrollbar { width: 4px; }
+    .alert-feed::-webkit-scrollbar-track { background: var(--panel); }
+    .alert-feed::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .alert-item {
+      padding: 10px 14px; border-radius: 6px;
+      font-family: 'Share Tech Mono', monospace; font-size: 0.72rem;
+      line-height: 1.6; animation: alert-in 0.3s ease;
+      border-left: 3px solid;
+    }
+
+    @keyframes alert-in {
+      from { opacity: 0; transform: translateX(10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .alert-item.attack {
+      background: rgba(255,48,96,0.08);
+      border-color: var(--red); border: 1px solid rgba(255,48,96,0.25);
+      border-left: 3px solid var(--red);
+    }
+
+    .alert-item.benign {
+      background: rgba(0,255,136,0.04);
+      border: 1px solid rgba(0,255,136,0.1);
+      border-left: 3px solid rgba(0,255,136,0.3);
+    }
+
+    .alert-type {
+      font-size: 0.65rem; font-weight: bold; letter-spacing: 2px;
+      margin-bottom: 3px;
+    }
+
+    .alert-item.attack .alert-type { color: var(--red); }
+    .alert-item.benign .alert-type { color: var(--green); }
+    .alert-item .alert-detail { color: var(--dim); }
+
+    .empty-feed {
+      text-align: center; padding: 40px 20px;
+      font-family: 'Share Tech Mono', monospace; font-size: 0.72rem;
+      color: var(--dim); line-height: 2;
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border); padding: 24px 0 0;
+      display: flex; align-items: center; justify-content: space-between; margin-top: 32px;
+    }
+    .footer-left { font-family:'Share Tech Mono',monospace; font-size:0.7rem; color:var(--dim); }
+    .footer-right { font-family:'Orbitron',monospace; font-size:0.6rem; color:var(--dim); letter-spacing:2px; }
+
+    @media(max-width:900px) {
+      .stats-row { grid-template-columns:repeat(2,1fr); }
+      .main-grid { grid-template-columns:1fr; }
+      .iface-row { flex-wrap:wrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-group">
+      <div class="logo-icon">🛡️</div>
+      <div class="logo-text">
+        <h1>NEURAL FIREWALL</h1>
+        <p>Live Network Monitor &nbsp;|&nbsp; XGBoost Engine v2.0</p>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="/" class="nav-btn">⬆ CSV SCAN</a>
+      <a href="/live" class="nav-btn active">📡 LIVE MONITOR</a>
+    </div>
+  </header>
+
+  <!-- LIVE STATUS BAR -->
+  <div class="live-status-bar">
+    <div class="live-indicator">
+      <div class="live-dot standby" id="liveDot"></div>
+      <div>
+        <div class="live-label standby" id="liveLabel">STANDBY</div>
+        <div class="live-meta" id="liveMeta">Detector not running · Configure and press START</div>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="autoblock-toggle" title="Requires Administrator privileges">
+        <input type="checkbox" id="autoblockCheck"/>
+        AUTO-BLOCK ATTACKS
+      </label>
+      <button class="btn btn-start" id="startBtn" onclick="startDetector()">▶ START</button>
+      <button class="btn btn-stop"  id="stopBtn"  onclick="stopDetector()" disabled>■ STOP</button>
+      <button class="btn btn-clear" onclick="clearLog()">CLEAR LOG</button>
+    </div>
+  </div>
+
+  <!-- INTERFACE CONFIG -->
+  <div class="iface-row">
+    <span class="iface-label">INTERFACE:</span>
+    <input class="iface-input" id="ifaceInput" type="text" value="Wi-Fi" placeholder="Wi-Fi / Ethernet"/>
+    <span class="iface-label" style="margin-left:12px">WINDOW (sec):</span>
+    <input class="window-input" id="windowInput" type="number" value="10" min="5" max="60"/>
+    <span class="iface-label" style="margin-left:12px;font-size:0.65rem;color:var(--dim)">
+      ⚠ Auto-block requires Admin privileges
+    </span>
+  </div>
+
+  <!-- STATS ROW -->
+  <div class="stats-row">
+    <div class="stat-card c-cyan">
+      <div class="stat-label">Flows Analyzed</div>
+      <div class="stat-value" id="statFlows">0</div>
+    </div>
+    <div class="stat-card c-green">
+      <div class="stat-label">Benign</div>
+      <div class="stat-value" id="statBenign">0</div>
+    </div>
+    <div class="stat-card c-red">
+      <div class="stat-label">Attacks</div>
+      <div class="stat-value" id="statAttacks">0</div>
+    </div>
+    <div class="stat-card c-yellow">
+      <div class="stat-label">IPs Blocked</div>
+      <div class="stat-value" id="statBlocked">0</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- TERMINAL LOG -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Detection Terminal</span>
+        <span class="panel-badge" id="termBadge">OFFLINE</span>
+      </div>
+      <div class="terminal" id="terminal">
+        <span class="t-cyan">[SYSTEM]</span> Neural Firewall Live Monitor ready<br>
+        <span class="t-green">[OK]</span> XGBoost model loaded · 78 features · 15 classes<br>
+        <span class="t-dim">[WAIT]</span> Configure interface and press START to begin capture...<br>
+      </div>
+    </div>
+
+    <!-- ALERT FEED -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Alert Feed</span>
+        <span class="panel-badge" id="alertBadge">0 ALERTS</span>
+      </div>
+      <div class="alert-feed" id="alertFeed">
+        <div class="empty-feed" id="emptyFeed">
+          No alerts yet.<br>Start detector to<br>monitor live traffic.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-left">
+      Shri Tulja Bhavani College of Engineering, Yavatmal &nbsp;|&nbsp;
+      Shinde H.U. · Naikwade A.S. · Chiddarwar S.N. &nbsp;|&nbsp;
+      Guide: Prof. S.G. Ekdante
+    </div>
+    <div class="footer-right">B.TECH CSE · 2025–26</div>
+  </footer>
+
+</div>
+
+<script>
+  // ── State ──
+  let pollInterval = null;
+  let alertCount   = 0;
+  let statsFlows   = 0;
+  let statsBenign  = 0;
+  let statsAttacks = 0;
+  let statsBlocked = 0;
+  let lastLogLen   = 0;
+
+  // ── DOM refs ──
+  const terminal    = document.getElementById('terminal');
+  const liveDot     = document.getElementById('liveDot');
+  const liveLabel   = document.getElementById('liveLabel');
+  const liveMeta    = document.getElementById('liveMeta');
+  const startBtn    = document.getElementById('startBtn');
+  const stopBtn     = document.getElementById('stopBtn');
+  const alertFeed   = document.getElementById('alertFeed');
+  const emptyFeed   = document.getElementById('emptyFeed');
+  const alertBadge  = document.getElementById('alertBadge');
+  const termBadge   = document.getElementById('termBadge');
+
+  function log(cls, text) {
+    const now = new Date().toLocaleTimeString('en-GB');
+    terminal.innerHTML += `<span class="t-dim">[${now}]</span> <span class="t-${cls}">[${cls.toUpperCase()}]</span> ${text}<br>`;
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  function setStatus(state) {
+    liveDot.className   = `live-dot ${state}`;
+    liveLabel.className = `live-label ${state}`;
+    if (state === 'running') {
+      liveLabel.textContent = 'LIVE — CAPTURING';
+      liveMeta.textContent  = `Interface: ${document.getElementById('ifaceInput').value} · Window: ${document.getElementById('windowInput').value}s`;
+      termBadge.textContent = 'LIVE';
+      termBadge.style.color = 'var(--green)';
+      termBadge.style.borderColor = 'rgba(0,255,136,0.4)';
+    } else if (state === 'stopped') {
+      liveLabel.textContent = 'STOPPED';
+      liveMeta.textContent  = 'Detector stopped by user';
+      termBadge.textContent = 'OFFLINE';
+      termBadge.style.color = '';
+      termBadge.style.borderColor = '';
+    } else {
+      liveLabel.textContent = 'STANDBY';
+      liveMeta.textContent  = 'Detector not running · Configure and press START';
+    }
+  }
+
+  function addAlert(type, label, src, dst, proto) {
+    if (emptyFeed) emptyFeed.style.display = 'none';
+    alertCount++;
+    alertBadge.textContent = `${alertCount} ALERT${alertCount > 1 ? 'S' : ''}`;
+
+    const isAttack = type === 'attack';
+    const div = document.createElement('div');
+    div.className = `alert-item ${type}`;
+    div.innerHTML = `
+      <div class="alert-type">${isAttack ? '⚠ ' + label : '✓ BENIGN'}</div>
+      <div class="alert-detail">${src} → ${dst}<br>Proto: ${proto}</div>
+    `;
+    alertFeed.insertBefore(div, alertFeed.firstChild);
+
+    // Keep max 50 alerts
+    while (alertFeed.children.length > 51) {
+      alertFeed.removeChild(alertFeed.lastChild);
+    }
+  }
+
+  function updateStats() {
+    document.getElementById('statFlows').textContent   = statsFlows;
+    document.getElementById('statBenign').textContent  = statsBenign;
+    document.getElementById('statAttacks').textContent = statsAttacks;
+    document.getElementById('statBlocked').textContent = statsBlocked;
+  }
+
+  // ── Start detector ──
+  async function startDetector() {
+    const iface    = document.getElementById('ifaceInput').value.trim() || 'Wi-Fi';
+    const window_s = document.getElementById('windowInput').value || 10;
+    const autoblock= document.getElementById('autoblockCheck').checked;
+
+    startBtn.disabled = true;
+    stopBtn.disabled  = false;
+    setStatus('running');
+    log('cyan', `Starting detector on interface: ${iface}`);
+    log('cyan', `Analysis window: ${window_s}s · Auto-block: ${autoblock ? 'YES ⚠' : 'NO'}`);
+
+    try {
+      const res = await fetch('/live/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ iface, window: parseFloat(window_s), autoblock })
+      });
+      const data = await res.json();
+
+      if (data.status === 'started' || data.status === 'already_running') {
+        log('green', data.message || 'Live detector started successfully');
+        // Start polling for log updates
+        pollInterval = setInterval(pollLog, 3000);
+      } else {
+        log('red', 'Failed to start: ' + (data.message || 'Unknown error'));
+        startBtn.disabled = false;
+        stopBtn.disabled  = true;
+        setStatus('stopped');
+      }
+    } catch (e) {
+      log('red', 'Connection error: ' + e.message);
+      startBtn.disabled = false;
+      stopBtn.disabled  = true;
+      setStatus('stopped');
+    }
+  }
+
+  // ── Stop detector ──
+  async function stopDetector() {
+    clearInterval(pollInterval);
+    stopBtn.disabled  = true;
+    startBtn.disabled = false;
+    setStatus('stopped');
+    log('yellow', 'Stopping live detector...');
+
+    try {
+      const res  = await fetch('/live/stop', { method: 'POST' });
+      const data = await res.json();
+      log('yellow', data.message || 'Detector stopped.');
+    } catch (e) {
+      log('red', 'Stop error: ' + e.message);
+    }
+  }
+
+  // ── Poll log file for new entries ──
+  async function pollLog() {
+    try {
+      const res  = await fetch(`/live/log?since=${lastLogLen}`);
+      const data = await res.json();
+
+      if (data.lines && data.lines.length > 0) {
+        lastLogLen = data.total_lines;
+
+        data.lines.forEach(line => {
+          if (line.includes('[ALERT]')) {
+            // Parse: [ALERT] timestamp | src:sport → dst:dport | Proto: X | Attack: Y
+            const parts  = line.split('|');
+            const srcDst = parts[1] ? parts[1].trim() : '?';
+            const proto  = parts[2] ? parts[2].replace('Proto:', '').trim() : '?';
+            const label  = parts[3] ? parts[3].replace('Attack:', '').trim() : 'UNKNOWN';
+            const src    = srcDst.split('→')[0]?.trim() || '?';
+            const dst    = srcDst.split('→')[1]?.trim() || '?';
+
+            log('red', `ATTACK DETECTED: <span style="color:#ff7090">${label}</span> | ${src} → ${dst}`);
+            addAlert('attack', label, src, dst, proto);
+            statsAttacks++;
+            statsFlows++;
+          } else if (line.includes('[OK]')) {
+            const parts = line.split('|');
+            const src   = parts[1]?.trim() || '?';
+            const dst   = parts[2]?.trim() || '?';
+            log('green', `BENIGN: ${src} → ${dst}`);
+            addAlert('benign', 'BENIGN', src, dst, '—');
+            statsBenign++;
+            statsFlows++;
+          } else if (line.trim()) {
+            log('dim', line.trim());
+          }
+        });
+
+        updateStats();
+      }
+
+      // Check if any blocked IPs
+      const status = await fetch('/live/status');
+      const sdata  = await status.json();
+      if (sdata.blocked_count !== undefined) {
+        statsBlocked = sdata.blocked_count;
+        updateStats();
+      }
+
+    } catch (e) {
+      // Silently ignore poll errors
+    }
+  }
+
+  function clearLog() {
+    terminal.innerHTML = `<span class="t-cyan">[SYSTEM]</span> Log cleared<br>`;
+    alertFeed.innerHTML = '<div class="empty-feed" id="emptyFeed">No alerts yet.<br>Start detector to<br>monitor live traffic.</div>';
+    alertCount = 0; statsFlows = 0; statsBenign = 0; statsAttacks = 0; statsBlocked = 0;
+    alertBadge.textContent = '0 ALERTS';
+    updateStats();
+  }
+
+  // Check if detector already running on page load
+  window.addEventListener('load', async () => {
+    try {
+      const res  = await fetch('/live/status');
+      const data = await res.json();
+      if (data.running) {
+        setStatus('running');
+        startBtn.disabled = true;
+        stopBtn.disabled  = false;
+        log('green', 'Detector already running — reconnected');
+        pollInterval = setInterval(pollLog, 3000);
+      }
+    } catch(e) {}
+  });
+</script>
+</body>
+</html>

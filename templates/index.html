@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Intelligent Firewall — Threat Detection System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #020b14;
+      --panel:     #040f1c;
+      --border:    #0a3a5c;
+      --cyan:      #00d4ff;
+      --green:     #00ff88;
+      --red:       #ff3060;
+      --yellow:    #ffd60a;
+      --text:      #c8e6f5;
+      --dim:       #4a7a9b;
+      --glow-c:    0 0 20px rgba(0,212,255,0.4);
+      --glow-g:    0 0 20px rgba(0,255,136,0.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 16px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Scan line effect */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -100%;
+      left: 0;
+      right: 0;
+      height: 200%;
+      background: linear-gradient(transparent 50%, rgba(0,212,255,0.015) 50%);
+      background-size: 100% 4px;
+      animation: scanlines 8s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes scanlines {
+      0%   { transform: translateY(0); }
+      100% { transform: translateY(50%); }
+    }
+
+    .wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+
+    /* ── HEADER ── */
+    header {
+      padding: 32px 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 36px;
+    }
+
+    .logo-group { display: flex; align-items: center; gap: 16px; }
+
+    .logo-icon {
+      width: 52px; height: 52px;
+      border: 2px solid var(--cyan);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      box-shadow: var(--glow-c), inset 0 0 20px rgba(0,212,255,0.1);
+      animation: pulse-border 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: var(--glow-c), inset 0 0 20px rgba(0,212,255,0.1); }
+      50%       { box-shadow: 0 0 40px rgba(0,212,255,0.7), inset 0 0 30px rgba(0,212,255,0.2); }
+    }
+
+    .logo-text h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      text-shadow: var(--glow-c);
+    }
+
+    .logo-text p {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .status-bar {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+    }
+
+    .status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: var(--glow-g);
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    .status-text { color: var(--green); letter-spacing: 2px; }
+
+    /* ── STATS ROW ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.2s;
+    }
+
+    .stat-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .stat-card.cyan::before  { background: var(--cyan); box-shadow: var(--glow-c); }
+    .stat-card.green::before { background: var(--green); box-shadow: var(--glow-g); }
+    .stat-card.red::before   { background: var(--red); box-shadow: 0 0 20px rgba(255,48,96,0.4); }
+    .stat-card.yellow::before{ background: var(--yellow); }
+
+    .stat-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', monospace;
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat-card.cyan  .stat-value { color: var(--cyan); }
+    .stat-card.green .stat-value { color: var(--green); }
+    .stat-card.red   .stat-value { color: var(--red); }
+    .stat-card.yellow .stat-value { color: var(--yellow); }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--dim);
+      margin-top: 6px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* ── MAIN GRID ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    /* ── PANEL ── */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,212,255,0.03);
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .panel-badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--dim);
+      letter-spacing: 1px;
+    }
+
+    .panel-body { padding: 24px; }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      background: rgba(0,212,255,0.02);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--cyan);
+      background: rgba(0,212,255,0.06);
+      box-shadow: inset 0 0 30px rgba(0,212,255,0.05);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      display: block;
+      filter: drop-shadow(0 0 12px rgba(0,212,255,0.5));
+    }
+
+    .upload-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.9rem;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .upload-sub {
+      font-size: 0.82rem;
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+      margin-bottom: 4px;
+    }
+
+    .file-name-display {
+      margin-top: 14px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--green);
+      min-height: 20px;
+    }
+
+    /* ── ANALYZE BUTTON ── */
+    .btn-analyze {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px;
+      background: transparent;
+      border: 2px solid var(--cyan);
+      border-radius: 6px;
+      color: var(--cyan);
+      font-family: 'Orbitron', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      text-transform: uppercase;
+    }
+
+    .btn-analyze::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(0,212,255,0.15), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn-analyze:hover {
+      background: rgba(0,212,255,0.1);
+      box-shadow: var(--glow-c);
+      color: #fff;
+    }
+
+    .btn-analyze:hover::before { left: 100%; }
+
+    .btn-analyze:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      border-color: var(--dim);
+      color: var(--dim);
+    }
+
+    /* ── LOADING BAR ── */
+    .loading-bar {
+      display: none;
+      margin-top: 16px;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .loading-bar.active { display: block; }
+
+    .loading-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      box-shadow: var(--glow-c);
+      animation: loading-anim 2s ease-in-out infinite;
+    }
+
+    @keyframes loading-anim {
+      0%   { width: 0%; margin-left: 0; }
+      50%  { width: 70%; margin-left: 15%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    .loading-text {
+      display: none;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      text-align: center;
+      margin-top: 10px;
+      animation: text-blink 1s ease-in-out infinite;
+    }
+
+    .loading-text.active { display: block; }
+
+    @keyframes text-blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    /* ── THREAT LEVEL ── */
+    .threat-meter {
+      margin-bottom: 20px;
+    }
+
+    .threat-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .threat-level-display {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--green);
+      text-align: center;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: rgba(0,255,136,0.05);
+      letter-spacing: 4px;
+      text-shadow: var(--glow-g);
+    }
+
+    /* ── ATTACK TYPE LIST ── */
+    .attack-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+
+    .attack-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(255,48,96,0.05);
+      border: 1px solid rgba(255,48,96,0.15);
+      border-radius: 6px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+    }
+
+    .attack-item-name { color: var(--text); }
+    .attack-item-count {
+      color: var(--red);
+      font-weight: bold;
+      padding: 2px 10px;
+      background: rgba(255,48,96,0.15);
+      border-radius: 12px;
+    }
+
+    .attack-item.benign {
+      background: rgba(0,255,136,0.05);
+      border-color: rgba(0,255,136,0.15);
+    }
+
+    .attack-item.benign .attack-item-count {
+      color: var(--green);
+      background: rgba(0,255,136,0.15);
+    }
+
+    /* ── TERMINAL LOG ── */
+    .terminal {
+      background: #010810;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      line-height: 1.8;
+      min-height: 80px;
+      color: var(--dim);
+    }
+
+    .terminal .t-green { color: var(--green); }
+    .terminal .t-cyan  { color: var(--cyan); }
+    .terminal .t-red   { color: var(--red); }
+    .terminal .t-dim   { color: var(--dim); }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 32px;
+    }
+
+    .footer-left {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--dim);
+      letter-spacing: 1px;
+    }
+
+    .footer-right {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.6rem;
+      color: var(--dim);
+      letter-spacing: 2px;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .main-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-group">
+      <div class="logo-icon">🛡️</div>
+      <div class="logo-text">
+        <h1>NEURAL FIREWALL</h1>
+        <p>AI-Driven Intrusion Detection System &nbsp;|&nbsp; XGBoost Engine v2.0</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <a href="/live" style="font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:2px;
+        padding:10px 18px;border-radius:6px;text-decoration:none;border:1px solid var(--border);
+        color:var(--dim);transition:all 0.3s"
+        onmouseover="this.style.borderColor='var(--cyan)';this.style.color='var(--cyan)'"
+        onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--dim)'">
+        📡 LIVE MONITOR
+      </a>
+      <div class="status-bar">
+        <div class="status-dot"></div>
+        <span class="status-text">SYSTEM ONLINE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- STATS ROW -->
+  <div class="stats-row">
+    <div class="stat-card cyan">
+      <div class="stat-label">Model Accuracy</div>
+      <div class="stat-value">99.62<span style="font-size:1rem">%</span></div>
+      <div class="stat-sub">XGBoost · 78 features</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Attack Classes</div>
+      <div class="stat-value">15</div>
+      <div class="stat-sub">CIC-IDS-2017 dataset</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Training Flows</div>
+      <div class="stat-value">2.8<span style="font-size:1rem">M</span></div>
+      <div class="stat-sub">23GB network data</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Avg Pred. Time</div>
+      <div class="stat-value">0.8<span style="font-size:1rem">s</span></div>
+      <div class="stat-sub">per 1000 flows</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: Upload + Analyze -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Traffic Analysis Engine</span>
+          <span class="panel-badge">CSV · PCAP FLOW DATA</span>
+        </div>
+        <div class="panel-body">
+          <form id="uploadForm" action="/predict" method="POST" enctype="multipart/form-data">
+            <div class="upload-zone" id="dropZone">
+              <input type="file" name="file" id="fileInput" accept=".csv"/>
+              <span class="upload-icon">📡</span>
+              <div class="upload-title">DROP NETWORK CAPTURE FILE</div>
+              <div class="upload-sub">Drag & drop or click to browse</div>
+              <div class="upload-sub">Supports CICFlowMeter CSV format</div>
+              <div class="file-name-display" id="fileNameDisplay">No file selected</div>
+            </div>
+
+            <div class="loading-bar" id="loadingBar"><div class="loading-fill"></div></div>
+            <div class="loading-text" id="loadingText">⚡ ANALYZING TRAFFIC PATTERNS...</div>
+
+            <button type="submit" class="btn-analyze" id="analyzeBtn" disabled>
+              ⚡ &nbsp; ANALYZE TRAFFIC
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Terminal Log -->
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-header">
+          <span class="panel-title">System Log</span>
+          <span class="panel-badge">LIVE</span>
+        </div>
+        <div class="panel-body" style="padding:16px">
+          <div class="terminal" id="terminalLog">
+            <span class="t-cyan">[SYSTEM]</span> Neural Firewall initialized...<br>
+            <span class="t-green">[OK]</span> XGBoost model loaded · 78 features · 15 classes<br>
+            <span class="t-green">[OK]</span> Label encoder ready<br>
+            <span class="t-cyan">[READY]</span> Awaiting network traffic input...<br>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Threat Panel -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Threat Status</span>
+          <span class="panel-badge">REAL-TIME</span>
+        </div>
+        <div class="panel-body">
+          <div class="threat-meter">
+            <div class="threat-label">Current Threat Level</div>
+            <div class="threat-level-display" id="threatLevel">STANDBY</div>
+          </div>
+
+          <div class="threat-label" style="margin-top:20px">Detected Attack Types</div>
+          <div class="attack-list" id="attackList">
+            <div style="font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--dim);text-align:center;padding:20px 0">
+              No analysis run yet.<br>Upload a CSV to scan.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attack Classes Reference -->
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-header">
+          <span class="panel-title">Detection Coverage</span>
+          <span class="panel-badge">15 CLASSES</span>
+        </div>
+        <div class="panel-body" style="padding:16px">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            {% for cls in ['DDoS','DoS Hulk','DoS GoldenEye','DoS slowloris','DoS Slowhttptest','PortScan','FTP-Patator','SSH-Patator','Bot','Heartbleed','Infiltration','Web Attack XSS','Web Attack SQL','Web Attack BruteForce','BENIGN'] %}
+            <span style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;padding:3px 8px;border-radius:3px;
+              background:{% if cls == 'BENIGN' %}rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.3);color:var(--green){% else %}rgba(255,48,96,0.08);border:1px solid rgba(255,48,96,0.2);color:#ff7090{% endif %}">
+              {{ cls }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-left">
+      Shri Tulja Bhavani College of Engineering, Yavatmal &nbsp;|&nbsp;
+      Shinde H.U. · Naikwade A.S. · Chiddarwar S.N. &nbsp;|&nbsp;
+      Guide: Prof. S.G. Ekdante
+    </div>
+    <div class="footer-right">B.TECH CSE · 2025–26</div>
+  </footer>
+
+</div>
+
+<script>
+  const fileInput  = document.getElementById('fileInput');
+  const dropZone   = document.getElementById('dropZone');
+  const fileNameDisplay = document.getElementById('fileNameDisplay');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const uploadForm = document.getElementById('uploadForm');
+  const loadingBar = document.getElementById('loadingBar');
+  const loadingText= document.getElementById('loadingText');
+  const termLog    = document.getElementById('terminalLog');
+
+  function logLine(cls, text) {
+    termLog.innerHTML += `<span class="t-${cls}">[${cls.toUpperCase()}]</span> ${text}<br>`;
+    termLog.scrollTop = termLog.scrollHeight;
+  }
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) {
+      const name = fileInput.files[0].name;
+      fileNameDisplay.textContent = '✓ ' + name;
+      fileNameDisplay.style.color = 'var(--green)';
+      analyzeBtn.disabled = false;
+      logLine('cyan', `File loaded: ${name}`);
+      logLine('green', 'Ready for analysis. Click ANALYZE TRAFFIC.');
+    }
+  });
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      fileInput.dispatchEvent(new Event('change'));
+    }
+  });
+
+  uploadForm.addEventListener('submit', () => {
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = 'SCANNING...';
+    loadingBar.classList.add('active');
+    loadingText.classList.add('active');
+    logLine('cyan', 'Uploading capture file...');
+    logLine('cyan', 'Extracting flow features...');
+    logLine('cyan', 'Running XGBoost inference...');
+  });
+</script>
+</body>
+</html>
