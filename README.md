@@ -11,6 +11,9 @@ This project uses Machine Learning techniques to detect malicious network traffi
 📁 Log generation system
 🌐 Flask web interface
 ⚡ Fast prediction using trained XGBoost model
+
+
+
 🧠 Technologies Used
 Python
 Flask
@@ -22,6 +25,9 @@ JavaScript
 Scikit-learn
 Pandas
 NumPy
+
+
+
 📂 Project Structure
 AI-Intelligent-Firewall---Final-Year-Project/
 │
@@ -39,31 +45,25 @@ AI-Intelligent-Firewall---Final-Year-Project/
 ⚙️ Installation
 
 Clone the repository:
-
 git clone https://github.com/HanumantShinde/AI-Intelligent-Firewall---Final-Year-Project.git
 
 Move into the project folder:
-
 cd AI-Intelligent-Firewall---Final-Year-Project
 
 Create virtual environment:
-
 python -m venv venv
 
 Activate virtual environment:
-
 Windows
 venv\Scripts\activate
 Linux / Mac
 source venv/bin/activate
 
 Install dependencies:
-
 pip install -r requirements.txt
 ▶️ Run the Project
 
 Start Flask server:
-
 python app.py
 
 Open browser:
@@ -72,7 +72,6 @@ http://127.0.0.1:5000
 🧪 Machine Learning Model
 
 The project uses:
-
 XGBoost Classifier
 Feature Engineering
 Data Preprocessing
@@ -80,7 +79,6 @@ Label Encoding
 Real-time Prediction Pipeline
 
 The model is trained to identify:
-
 Normal Traffic
 Suspicious Activities
 Potential Network Attacks
@@ -98,3 +96,8 @@ Cloud deployment
 Advanced visualization dashboard
 Auto IP blocking system
 Admin authentication
+
+⭐ Project Status
+✅ Completed Final Year Project
+✅ Ready for Academic Submission
+✅ Open Source on GitHub
